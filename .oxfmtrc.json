@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/oxfmt/configuration_schema.json",
+  "semi": false,
+  "singleQuote": false,
+  "sortImports": {
+    "newlinesBetween": true,
+    "customGroups": [
+      {
+        "groupName": "effect-vitest",
+        "elementNamePattern": ["@effect/vitest", "@effect/vitest/**"]
+      },
+      { "groupName": "effect", "elementNamePattern": ["effect", "effect/**"] },
+      { "groupName": "effect-scoped", "elementNamePattern": ["@effect/**"] },
+      { "groupName": "repo-features", "elementNamePattern": ["@wardrobe/wardrobe/**"] },
+      { "groupName": "repo", "elementNamePattern": ["@wardrobe/**"] },
+      { "groupName": "alias", "elementNamePattern": ["@/**"] }
+    ],
+    "groups": [
+      "effect-vitest",
+      "effect",
+      "effect-scoped",
+      "repo-features",
+      "repo",
+      "builtin",
+      "external",
+      "alias",
+      { "newlinesBetween": false },
+      ["internal", "parent", "sibling", "index"],
+      "unknown"
+    ]
+  }
+}
