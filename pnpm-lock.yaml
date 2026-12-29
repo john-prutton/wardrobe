@@ -306,9 +306,15 @@ importers:
       '@aws-sdk/client-s3':
         specifier: ^3.1197.0
         version: 3.1197.0
+      '@effect/ai-openrouter':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2)
       effect:
         specifier: 'catalog:'
         version: 4.2.2
+      sharp:
+        specifier: ^0.35.0
+        version: 0.35.6(@types/node@26.6.12)
     devDependencies:
       '@effect/platform-node':
         specifier: 'catalog:'

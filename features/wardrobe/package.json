@@ -8,6 +8,7 @@
     "./server": "./src/server.ts",
     "./postgres": "./src/postgres/index.ts",
     "./rustfs": "./src/rustfs/index.ts",
+    "./openrouter": "./src/openrouter/index.ts",
     "./ui": "./src/ui.ts"
   },
   "scripts": {
@@ -17,7 +18,9 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",
-    "effect": "catalog:"
+    "@effect/ai-openrouter": "catalog:",
+    "effect": "catalog:",
+    "sharp": "^0.35.0"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",

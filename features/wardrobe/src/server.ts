@@ -9,6 +9,7 @@ import { makeViewGarmentPhoto } from "./view-garment-photo/server.ts"
 
 export { Garments } from "./Garments.ts"
 export { ImageStore } from "./ImageStore.ts"
+export { StudioPhotographer } from "./StudioPhotographer.ts"
 
 export const WardrobeHandlers = HttpApiBuilder.group(
   WardrobeApi,
