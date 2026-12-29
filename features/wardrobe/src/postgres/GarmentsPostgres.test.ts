@@ -7,6 +7,7 @@ import * as SqlClient from "effect/sql/SqlClient"
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { PgliteClient, PgliteMigrator } from "@effect/sql-pglite"
 
+import { GarmentId } from "../Garment.ts"
 import { Garments } from "../Garments.ts"
 import { GarmentsPostgres, migrations } from "./index.ts"
 
@@ -28,5 +29,17 @@ it.effect("lists garments newest first", () =>
     `
     const names = (yield* garments.list).map((garment) => garment.name)
     assert.deepStrictEqual(names, ["New shirt", "Old coat"])
+  }).pipe(Effect.provide(GarmentsPostgres.pipe(Layer.provideMerge(Database)))),
+)
+
+it.effect("adds a garment", () =>
+  Effect.gen(function* () {
+    const garments = yield* Garments
+    const shirt = {
+      id: GarmentId.make("00000000-0000-4000-8000-000000000001"),
+      name: "White shirt",
+    }
+    yield* garments.add(shirt)
+    assert.deepStrictEqual(yield* garments.list, [shirt])
   }).pipe(Effect.provide(GarmentsPostgres.pipe(Layer.provideMerge(Database)))),
 )

@@ -16,3 +16,28 @@ main {
   padding: 0;
   list-style: none;
 }
+
+.garment-grid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.uploader {
+  padding: 1.5rem;
+  border: 2px dashed color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 0.75rem;
+  text-align: center;
+}
+
+.uploader[data-drag-over] {
+  border-color: currentColor;
+}
+
+.uploads {
+  padding: 0;
+  list-style: none;
+}

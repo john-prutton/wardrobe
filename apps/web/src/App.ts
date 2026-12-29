@@ -5,7 +5,7 @@ import * as HtmlHead from "effect/ui/html/HtmlHead"
 import * as Router from "effect/ui/Router"
 import * as UiSchema from "effect/ui/UiSchema"
 
-import { GarmentGrid } from "@wardrobe/wardrobe/ui"
+import { GarmentGrid, GarmentUploader } from "@wardrobe/wardrobe/ui"
 
 import { AppRoute } from "./routes.ts"
 
@@ -30,6 +30,8 @@ export const App = Html.component({
   view: (h, model) =>
     h.main(
       h.h1("Wardrobe"),
-      model.route._tag === "Wardrobe" ? GarmentGrid(h, {}) : h.p("Page not found."),
+      ...(model.route._tag === "Wardrobe"
+        ? [GarmentUploader(h, {}), GarmentGrid(h, {})]
+        : [h.p("Page not found.")]),
     ),
 })

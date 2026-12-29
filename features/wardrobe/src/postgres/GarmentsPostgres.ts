@@ -21,6 +21,9 @@ export const GarmentsPostgres = Layer.effect(
     return Garments.of({
       // Storage failures are defects, so SQL errors stay out of the service.
       list: listAll().pipe(Effect.orDie, Effect.withSpan("Garments.list")),
+      add: Effect.fn("Garments.add")((garment) =>
+        sql`INSERT INTO garments ${sql.insert(garment)}`.pipe(Effect.orDie, Effect.asVoid),
+      ),
     })
   }),
 )

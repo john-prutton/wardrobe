@@ -7,13 +7,16 @@
     "./contract": "./src/contract.ts",
     "./server": "./src/server.ts",
     "./postgres": "./src/postgres/index.ts",
+    "./rustfs": "./src/rustfs/index.ts",
     "./ui": "./src/ui.ts"
   },
   "scripts": {
     "check": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:rustfs": "node --env-file=../../.env node_modules/vitest/vitest.mjs run src/rustfs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
     "effect": "catalog:"
   },
   "devDependencies": {

@@ -4,14 +4,20 @@ import * as Layer from "effect/Layer"
 
 import { makeBrowseGarments } from "./browse-garments/server.ts"
 import { WardrobeApi } from "./contract.ts"
+import { makeUploadGarment } from "./upload-garment/server.ts"
+import { makeViewGarmentPhoto } from "./view-garment-photo/server.ts"
 
 export { Garments } from "./Garments.ts"
+export { ImageStore } from "./ImageStore.ts"
 
 export const WardrobeHandlers = HttpApiBuilder.group(
   WardrobeApi,
   "wardrobe",
   Effect.fn(function* (handlers) {
-    return handlers.handle("browseGarments", yield* makeBrowseGarments)
+    return handlers
+      .handle("browseGarments", yield* makeBrowseGarments)
+      .handle("uploadGarment", yield* makeUploadGarment)
+      .handle("viewGarmentPhoto", yield* makeViewGarmentPhoto)
   }),
 )
 

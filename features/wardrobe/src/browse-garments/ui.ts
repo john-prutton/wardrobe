@@ -8,6 +8,8 @@ import * as Query from "effect/ui/Query"
 
 import { WardrobeApi } from "../contract.ts"
 import { Garment } from "../Garment.ts"
+import { GarmentsTag } from "../GarmentsTag.ts"
+import { garmentPhotoUrl } from "../view-garment-photo/contract.ts"
 
 export class BrowseGarmentsFailed extends Schema.TaggedError<
   BrowseGarmentsFailed,
@@ -18,6 +20,7 @@ export class BrowseGarments extends Query.Service<BrowseGarments>()("wardrobe/Br
   success: Schema.Array(Garment),
   error: BrowseGarmentsFailed,
   staleTime: "1 minute",
+  tags: [GarmentsTag],
   // The page shell renders on the server; the browser loads the garments.
   server: false,
 }) {
@@ -48,7 +51,15 @@ export const GarmentGridNoDeps = Html.component({
           : h.ul
               .class("garment-grid")
               .attr("aria-label", "Clothes")
-              .children(value.map((garment) => h.li.key(garment.id).children(garment.name))),
+              .children(
+                value.map((garment) =>
+                  h.li.key(garment.id).children(
+                    // The name is right below, so the photo needs no alt text.
+                    h.img.attrs({ src: garmentPhotoUrl(garment.id), alt: "", loading: "lazy" }),
+                    h.span(garment.name),
+                  ),
+                ),
+              ),
     }),
 })
 

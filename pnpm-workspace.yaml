@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - features/*
+  - infrastructure
 
 # Effect UI is experimental, so Effect packages are pinned and move together.
 catalog:

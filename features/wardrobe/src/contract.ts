@@ -2,9 +2,11 @@ import * as HttpApi from "effect/http-api/HttpApi"
 import * as HttpApiGroup from "effect/http-api/HttpApiGroup"
 
 import { browseGarments } from "./browse-garments/contract.ts"
+import { uploadGarment } from "./upload-garment/contract.ts"
+import { viewGarmentPhoto } from "./view-garment-photo/contract.ts"
 
 export { Garment, GarmentId } from "./Garment.ts"
 
 export class WardrobeApi extends HttpApi.make("wardrobe").add(
-  HttpApiGroup.make("wardrobe").add(browseGarments),
+  HttpApiGroup.make("wardrobe").add(browseGarments, uploadGarment, viewGarmentPhoto),
 ) {}
