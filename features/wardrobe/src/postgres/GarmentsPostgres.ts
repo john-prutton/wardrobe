@@ -19,7 +19,9 @@ export const GarmentsPostgres = Layer.effect(
         SELECT
           id,
           name,
-          json_build_object('_tag', studio_status, 'id', studio_photo_id) AS "studioPhoto"
+          json_build_object(
+            'status', studio_status, 'id', studio_photo_id, 'inUse', studio_in_use
+          ) AS "studioPhoto"
         FROM garments
         ORDER BY created_at DESC, id
       `,
@@ -32,8 +34,9 @@ export const GarmentsPostgres = Layer.effect(
         sql`INSERT INTO garments ${sql.insert({
           id,
           name,
-          studio_status: studioPhoto._tag,
-          studio_photo_id: studioPhoto._tag === "Ready" ? studioPhoto.id : null,
+          studio_status: studioPhoto.status,
+          studio_photo_id: studioPhoto.id,
+          studio_in_use: studioPhoto.inUse,
         })}`.pipe(Effect.orDie, Effect.asVoid),
       ),
       studioPhotoReady: Effect.fn("Garments.studioPhotoReady")((id, photo) =>
@@ -41,6 +44,7 @@ export const GarmentsPostgres = Layer.effect(
           UPDATE garments SET
             studio_status = 'Ready',
             studio_photo_id = ${photo.id},
+            studio_in_use = true,
             studio_model = ${photo.madeWith.model},
             studio_prompt_version = ${photo.madeWith.promptVersion}
           WHERE id = ${id}
@@ -48,6 +52,22 @@ export const GarmentsPostgres = Layer.effect(
       ),
       studioPhotoFailed: Effect.fn("Garments.studioPhotoFailed")((id) =>
         sql`UPDATE garments SET studio_status = 'Failed' WHERE id = ${id}`.pipe(
+          Effect.orDie,
+          Effect.asVoid,
+        ),
+      ),
+      claimStudioPhoto: Effect.fn("Garments.claimStudioPhoto")((id) =>
+        sql`
+          UPDATE garments SET studio_status = 'Pending'
+          WHERE id = ${id} AND studio_status <> 'Pending'
+          RETURNING id
+        `.pipe(
+          Effect.orDie,
+          Effect.map((rows) => rows.length > 0),
+        ),
+      ),
+      useStudioPhoto: Effect.fn("Garments.useStudioPhoto")((id, inUse) =>
+        sql`UPDATE garments SET studio_in_use = ${inUse} WHERE id = ${id}`.pipe(
           Effect.orDie,
           Effect.asVoid,
         ),

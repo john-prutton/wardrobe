@@ -8,7 +8,7 @@ import * as Layer from "effect/Layer"
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer"
 
 import { WardrobeApi } from "./contract.ts"
-import { type Garment, GarmentId } from "./Garment.ts"
+import { type Garment, GarmentId, pendingStudioPhoto } from "./Garment.ts"
 import { Garments, ImageStore, StudioPhotographer, WardrobeRoutes } from "./server.ts"
 import { StudioPhotoFailed } from "./StudioPhotographer.ts"
 
@@ -38,7 +38,7 @@ const BrokenPhotographer = Layer.succeed(StudioPhotographer, {
 const settledGarment = Effect.gen(function* () {
   const { wardrobe } = yield* HttpApiClient.make(WardrobeApi)
   return yield* wardrobe.browseGarments().pipe(
-    Effect.repeat({ until: ([garment]) => garment?.studioPhoto._tag !== "Pending", times: 200 }),
+    Effect.repeat({ until: ([garment]) => garment?.studioPhoto.status !== "Pending", times: 200 }),
     Effect.map(([garment]) => garment!),
   )
 })
@@ -60,7 +60,7 @@ layer(testLayer(Photographer))("the wardrobe API", (it) => {
         payload: upload("White shirt", new Blob([bytes], { type: "image/png" })),
       })
       assert.strictEqual(garment.name, "White shirt")
-      assert.strictEqual(garment.studioPhoto._tag, "Pending")
+      assert.strictEqual(garment.studioPhoto.status, "Pending")
       const [listed] = yield* wardrobe.browseGarments()
       assert.strictEqual(listed?.id, garment.id)
 
@@ -77,7 +77,7 @@ layer(testLayer(Photographer))("the wardrobe API", (it) => {
     Effect.gen(function* () {
       const { wardrobe } = yield* HttpApiClient.make(WardrobeApi)
       const { id, studioPhoto } = yield* settledGarment
-      if (studioPhoto._tag !== "Ready") return assert.fail(`Expected Ready: ${studioPhoto._tag}`)
+      if (studioPhoto.id === null) return assert.fail("Expected a studio photo")
 
       const studio = yield* wardrobe.viewStudioPhoto({
         params: { id, photoId: studioPhoto.id },
@@ -91,6 +91,26 @@ layer(testLayer(Photographer))("the wardrobe API", (it) => {
         responseMode: "response-only",
       })
       assert.strictEqual(original.headers["content-type"], "image/png")
+    }),
+  )
+
+  it.effect("either photo can stand for the garment, and trying again makes a new one", () =>
+    Effect.gen(function* () {
+      const { wardrobe } = yield* HttpApiClient.make(WardrobeApi)
+      const before = yield* settledGarment
+      const params = { id: before.id }
+
+      yield* wardrobe.choosePhoto({ params, payload: { photo: "original" } })
+      assert.deepStrictEqual((yield* settledGarment).studioPhoto, {
+        ...before.studioPhoto,
+        inUse: false,
+      })
+
+      yield* wardrobe.createStudioPhoto({ params })
+      const after = yield* settledGarment
+      assert.strictEqual(after.studioPhoto.status, "Ready")
+      assert.isTrue(after.studioPhoto.inUse)
+      assert.notStrictEqual(after.studioPhoto.id, before.studioPhoto.id)
     }),
   )
 
@@ -129,7 +149,7 @@ layer(testLayer(BrokenPhotographer))("when a studio photo can't be made", (it) =
       })
       assert.deepStrictEqual(yield* settledGarment, {
         ...garment,
-        studioPhoto: { _tag: "Failed" },
+        studioPhoto: { ...pendingStudioPhoto, status: "Failed" },
       })
     }),
   )
@@ -138,7 +158,7 @@ layer(testLayer(BrokenPhotographer))("when a studio photo can't be made", (it) =
 const interrupted: Garment = {
   id: GarmentId.make("interrupted"),
   name: "Scarf",
-  studioPhoto: { _tag: "Pending" },
+  studioPhoto: pendingStudioPhoto,
 }
 const GarmentsAfterRestart = Layer.effect(
   Garments,
@@ -154,8 +174,27 @@ layer(testLayer(Photographer, GarmentsAfterRestart))("after a restart", (it) => 
     Effect.gen(function* () {
       const { wardrobe } = yield* HttpApiClient.make(WardrobeApi)
       assert.deepStrictEqual(yield* wardrobe.browseGarments(), [
-        { ...interrupted, studioPhoto: { _tag: "Failed" } },
+        { ...interrupted, studioPhoto: { ...pendingStudioPhoto, status: "Failed" } },
       ])
+    }),
+  )
+})
+
+let shots = 0
+const SlowPhotographer = Layer.succeed(StudioPhotographer, {
+  shoot: () => Effect.suspend(() => (shots++, Effect.never)),
+})
+
+layer(testLayer(SlowPhotographer))("while a studio photo is being made", (it) => {
+  it.effect("asking again doesn't pay for a second one", () =>
+    Effect.gen(function* () {
+      const { wardrobe } = yield* HttpApiClient.make(WardrobeApi)
+      const { id } = yield* wardrobe.uploadGarment({
+        payload: upload("Coat", new Blob(["x"], { type: "image/png" })),
+      })
+      yield* wardrobe.createStudioPhoto({ params: { id } })
+      yield* wardrobe.createStudioPhoto({ params: { id: GarmentId.make("missing") } })
+      assert.strictEqual(shots, 1)
     }),
   )
 })

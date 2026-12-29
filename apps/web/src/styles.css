@@ -31,6 +31,13 @@ main {
   opacity: 0.7;
 }
 
+.garment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
 .uploader {
   padding: 1.5rem;
   border: 2px dashed color-mix(in srgb, currentColor 30%, transparent);

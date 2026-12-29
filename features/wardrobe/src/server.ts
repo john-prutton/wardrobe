@@ -3,8 +3,9 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder"
 import * as Layer from "effect/Layer"
 
 import { makeBrowseGarments } from "./browse-garments/server.ts"
+import { makeChoosePhoto } from "./choose-photo/server.ts"
 import { WardrobeApi } from "./contract.ts"
-import { StudioPhotoJobs } from "./create-studio-photo/server.ts"
+import { makeCreateStudioPhoto, StudioPhotoJobs } from "./create-studio-photo/server.ts"
 import { makeUploadGarment } from "./upload-garment/server.ts"
 import { makeViewGarmentPhoto, makeViewStudioPhoto } from "./view-garment-photo/server.ts"
 
@@ -21,6 +22,8 @@ export const WardrobeHandlers = HttpApiBuilder.group(
       .handle("uploadGarment", yield* makeUploadGarment)
       .handle("viewGarmentPhoto", yield* makeViewGarmentPhoto)
       .handle("viewStudioPhoto", yield* makeViewStudioPhoto)
+      .handle("createStudioPhoto", yield* makeCreateStudioPhoto)
+      .handle("choosePhoto", yield* makeChoosePhoto)
   }),
 )
 

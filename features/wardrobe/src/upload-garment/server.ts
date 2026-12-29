@@ -4,7 +4,7 @@ import type * as Multipart from "effect/http/Multipart"
 import * as Schema from "effect/Schema"
 
 import { StudioPhotoJobs } from "../create-studio-photo/server.ts"
-import { type Garment, GarmentId } from "../Garment.ts"
+import { GarmentId, pendingStudioPhoto } from "../Garment.ts"
 import { Garments } from "../Garments.ts"
 import { ImageStore, originalPhotoKey } from "../ImageStore.ts"
 import { PhotoContentType } from "../Photo.ts"
@@ -26,10 +26,10 @@ export const makeUploadGarment = Effect.gen(function* () {
     const { contentType } = photo
     if (!isPhotoContentType(contentType)) return yield* new UnsupportedPhoto({ contentType })
 
-    const garment: Garment = {
+    const garment = {
       id: GarmentId.make(crypto.randomUUID()),
       name,
-      studioPhoto: { _tag: "Pending" },
+      studioPhoto: pendingStudioPhoto,
     }
     const bytes = yield* fs.readFile(photo.path).pipe(Effect.orDie)
 

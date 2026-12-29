@@ -51,3 +51,15 @@ export class StudioPhotoJobs extends Context.Service<
     }),
   )
 }
+
+export const makeCreateStudioPhoto = Effect.gen(function* () {
+  const garments = yield* Garments
+  const jobs = yield* StudioPhotoJobs
+  return Effect.fn("requestStudioPhoto")(function* ({
+    params: { id },
+  }: {
+    readonly params: { readonly id: GarmentId }
+  }) {
+    if (yield* garments.claimStudioPhoto(id)) yield* jobs.start(id)
+  })
+})

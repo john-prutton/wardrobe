@@ -2,7 +2,7 @@ import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 
-import type { Garment, GarmentId, StudioPhotoId, StudioPhotoState } from "./Garment.ts"
+import type { Garment, GarmentId, StudioPhoto, StudioPhotoId } from "./Garment.ts"
 import type { MadeWith } from "./StudioPhotographer.ts"
 
 /**
@@ -20,27 +20,44 @@ export class Garments extends Context.Service<
       photo: { readonly id: StudioPhotoId; readonly madeWith: MadeWith },
     ) => Effect.Effect<void>
     readonly studioPhotoFailed: (id: GarmentId) => Effect.Effect<void>
+    /**
+     * Marks a garment's studio photo as pending. False when it already was, or
+     * there's no such garment, so two requests never pay for the same photo.
+     */
+    readonly claimStudioPhoto: (id: GarmentId) => Effect.Effect<boolean>
+    /** Shows the studio photo for a garment, or goes back to the original. */
+    readonly useStudioPhoto: (id: GarmentId, inUse: boolean) => Effect.Effect<void>
     /** Marks every pending studio photo as failed, for when the work was cut short. */
     readonly failPendingStudioPhotos: Effect.Effect<void>
   }
 >()("@wardrobe/wardrobe/Garments") {
   static readonly layerMemory = Layer.sync(Garments, () => {
     let garments: ReadonlyArray<Garment> = []
-    const setWhere = (matches: (garment: Garment) => boolean, studioPhoto: StudioPhotoState) =>
+    const change = (
+      matches: (garment: Garment) => boolean,
+      studioPhoto: Partial<StudioPhoto>,
+    ): Effect.Effect<boolean> =>
       Effect.sync(() => {
+        const found = garments.some(matches)
         garments = garments.map((garment) =>
-          matches(garment) ? { ...garment, studioPhoto } : garment,
+          matches(garment)
+            ? { ...garment, studioPhoto: { ...garment.studioPhoto, ...studioPhoto } }
+            : garment,
         )
+        return found
       })
+    const has = (id: GarmentId) => (garment: Garment) => garment.id === id
+    const isPending = (garment: Garment) => garment.studioPhoto.status === "Pending"
     return Garments.of({
       list: Effect.sync(() => garments),
       add: (garment) => Effect.sync(() => void (garments = [garment, ...garments])),
       studioPhotoReady: (id, photo) =>
-        setWhere((garment) => garment.id === id, { _tag: "Ready", id: photo.id }),
-      studioPhotoFailed: (id) => setWhere((garment) => garment.id === id, { _tag: "Failed" }),
-      failPendingStudioPhotos: setWhere((garment) => garment.studioPhoto._tag === "Pending", {
-        _tag: "Failed",
-      }),
+        Effect.asVoid(change(has(id), { status: "Ready", id: photo.id, inUse: true })),
+      studioPhotoFailed: (id) => Effect.asVoid(change(has(id), { status: "Failed" })),
+      claimStudioPhoto: (id) =>
+        change((garment) => has(id)(garment) && !isPending(garment), { status: "Pending" }),
+      useStudioPhoto: (id, inUse) => Effect.asVoid(change(has(id), { inUse })),
+      failPendingStudioPhotos: Effect.asVoid(change(isPending, { status: "Failed" })),
     })
   })
 }

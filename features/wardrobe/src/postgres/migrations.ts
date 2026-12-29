@@ -25,4 +25,8 @@ export const migrations = {
         ADD CHECK (studio_status <> 'Ready' OR studio_photo_id IS NOT NULL)
     `
   }),
+  "0003_choose_photo": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    yield* sql`ALTER TABLE garments ADD COLUMN studio_in_use BOOLEAN NOT NULL DEFAULT true`
+  }),
 }
