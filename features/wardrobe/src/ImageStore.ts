@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
-import type { GarmentId } from "./Garment.ts"
+import type { GarmentId, StudioPhotoId } from "./Garment.ts"
 import type { PhotoContentType } from "./Photo.ts"
 
 export const ImageKey = Schema.String.pipe(Schema.brand("ImageKey"))
@@ -11,6 +11,10 @@ export type ImageKey = typeof ImageKey.Type
 
 /** The untouched upload, kept so cutouts can be redone from it. */
 export const originalPhotoKey = (id: GarmentId) => ImageKey.make(`garments/${id}/original`)
+
+/** Each studio photo gets its own key, so making a new one never overwrites the last. */
+export const studioPhotoKey = (garmentId: GarmentId, id: StudioPhotoId) =>
+  ImageKey.make(`garments/${garmentId}/studio/${id}`)
 
 export interface Image {
   readonly contentType: PhotoContentType

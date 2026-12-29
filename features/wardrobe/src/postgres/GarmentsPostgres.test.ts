@@ -7,7 +7,7 @@ import * as SqlClient from "effect/sql/SqlClient"
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { PgliteClient, PgliteMigrator } from "@effect/sql-pglite"
 
-import { GarmentId } from "../Garment.ts"
+import { type Garment, GarmentId, StudioPhotoId } from "../Garment.ts"
 import { Garments } from "../Garments.ts"
 import { GarmentsPostgres, migrations } from "./index.ts"
 
@@ -35,11 +35,48 @@ it.effect("lists garments newest first", () =>
 it.effect("adds a garment", () =>
   Effect.gen(function* () {
     const garments = yield* Garments
-    const shirt = {
+    const shirt: Garment = {
       id: GarmentId.make("00000000-0000-4000-8000-000000000001"),
       name: "White shirt",
+      studioPhoto: { _tag: "Pending" },
     }
     yield* garments.add(shirt)
     assert.deepStrictEqual(yield* garments.list, [shirt])
+  }).pipe(Effect.provide(GarmentsPostgres.pipe(Layer.provideMerge(Database)))),
+)
+
+it.effect("keeps track of studio photos", () =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    const garments = yield* Garments
+    const shirt = GarmentId.make("00000000-0000-4000-8000-000000000001")
+    const coat = GarmentId.make("00000000-0000-4000-8000-000000000002")
+    const photoId = StudioPhotoId.make("00000000-0000-4000-8000-000000000003")
+    const states = Effect.map(garments.list, (all) =>
+      Object.fromEntries(all.map((garment) => [garment.name, garment.studioPhoto])),
+    )
+
+    // A garment from before studio photos existed.
+    yield* sql`INSERT INTO garments (id, name) VALUES ('00000000-0000-4000-8000-000000000004', 'Hat')`
+    yield* garments.add({ id: shirt, name: "Shirt", studioPhoto: { _tag: "Pending" } })
+    yield* garments.add({ id: coat, name: "Coat", studioPhoto: { _tag: "Pending" } })
+    yield* garments.studioPhotoReady(shirt, {
+      id: photoId,
+      madeWith: { model: "some-model", promptVersion: "abc" },
+    })
+    yield* garments.failPendingStudioPhotos
+
+    assert.deepStrictEqual(yield* states, {
+      Hat: { _tag: "None" },
+      Shirt: { _tag: "Ready", id: photoId },
+      Coat: { _tag: "Failed" },
+    })
+    const [made] = yield* sql`
+      SELECT studio_model, studio_prompt_version FROM garments WHERE id = ${shirt}
+    `
+    assert.deepStrictEqual(
+      { ...made },
+      { studio_model: "some-model", studio_prompt_version: "abc" },
+    )
   }).pipe(Effect.provide(GarmentsPostgres.pipe(Layer.provideMerge(Database)))),
 )

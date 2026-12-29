@@ -12,4 +12,17 @@ export const migrations = {
       )
     `
   }),
+  "0002_add_studio_photos": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    // The model and prompt version say which photos to redo after a change.
+    yield* sql`
+      ALTER TABLE garments
+        ADD COLUMN studio_status TEXT NOT NULL DEFAULT 'None'
+          CHECK (studio_status IN ('None', 'Pending', 'Ready', 'Failed')),
+        ADD COLUMN studio_photo_id UUID,
+        ADD COLUMN studio_model TEXT,
+        ADD COLUMN studio_prompt_version TEXT,
+        ADD CHECK (studio_status <> 'Ready' OR studio_photo_id IS NOT NULL)
+    `
+  }),
 }

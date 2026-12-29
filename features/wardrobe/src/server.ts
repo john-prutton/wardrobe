@@ -4,8 +4,9 @@ import * as Layer from "effect/Layer"
 
 import { makeBrowseGarments } from "./browse-garments/server.ts"
 import { WardrobeApi } from "./contract.ts"
+import { StudioPhotoJobs } from "./create-studio-photo/server.ts"
 import { makeUploadGarment } from "./upload-garment/server.ts"
-import { makeViewGarmentPhoto } from "./view-garment-photo/server.ts"
+import { makeViewGarmentPhoto, makeViewStudioPhoto } from "./view-garment-photo/server.ts"
 
 export { Garments } from "./Garments.ts"
 export { ImageStore } from "./ImageStore.ts"
@@ -19,9 +20,11 @@ export const WardrobeHandlers = HttpApiBuilder.group(
       .handle("browseGarments", yield* makeBrowseGarments)
       .handle("uploadGarment", yield* makeUploadGarment)
       .handle("viewGarmentPhoto", yield* makeViewGarmentPhoto)
+      .handle("viewStudioPhoto", yield* makeViewStudioPhoto)
   }),
 )
 
 export const WardrobeRoutes = HttpApiBuilder.layer(WardrobeApi).pipe(
   Layer.provide(WardrobeHandlers),
+  Layer.provide(StudioPhotoJobs.layer),
 )

@@ -9,7 +9,7 @@ import * as Query from "effect/ui/Query"
 import { WardrobeApi } from "../contract.ts"
 import { Garment } from "../Garment.ts"
 import { GarmentsTag } from "../GarmentsTag.ts"
-import { garmentPhotoUrl } from "../view-garment-photo/contract.ts"
+import { garmentPhotoUrl, studioPhotoUrl } from "../view-garment-photo/contract.ts"
 
 export class BrowseGarmentsFailed extends Schema.TaggedError<
   BrowseGarmentsFailed,
@@ -21,6 +21,12 @@ export class BrowseGarments extends Query.Service<BrowseGarments>()("wardrobe/Br
   error: BrowseGarmentsFailed,
   staleTime: "1 minute",
   tags: [GarmentsTag],
+  // Studio photos are made in the background, so look again until they're done.
+  refetchInterval: (result) =>
+    AsyncResult.isSuccess(result) &&
+    result.value.some((garment) => garment.studioPhoto._tag === "Pending")
+      ? "3 seconds"
+      : undefined,
   // The page shell renders on the server; the browser loads the garments.
   server: false,
 }) {
@@ -31,6 +37,16 @@ export class BrowseGarments extends Query.Service<BrowseGarments>()("wardrobe/Br
         client.wardrobe.browseGarments().pipe(Effect.mapError(() => new BrowseGarmentsFailed()))
     }),
   )
+}
+
+const photoUrl = ({ id, studioPhoto }: Garment) =>
+  studioPhoto._tag === "Ready" ? studioPhotoUrl(id, studioPhoto.id) : garmentPhotoUrl(id)
+
+const studioNotes: Record<Garment["studioPhoto"]["_tag"], string | undefined> = {
+  None: undefined,
+  Pending: "Making studio photo…",
+  Ready: undefined,
+  Failed: "Couldn't make a studio photo.",
 }
 
 export const GarmentGridNoDeps = Html.component({
@@ -55,8 +71,10 @@ export const GarmentGridNoDeps = Html.component({
                 value.map((garment) =>
                   h.li.key(garment.id).children(
                     // The name is right below, so the photo needs no alt text.
-                    h.img.attrs({ src: garmentPhotoUrl(garment.id), alt: "", loading: "lazy" }),
+                    h.img.attrs({ src: photoUrl(garment), alt: "", loading: "lazy" }),
                     h.span(garment.name),
+                    studioNotes[garment.studioPhoto._tag] !== undefined &&
+                      h.small(studioNotes[garment.studioPhoto._tag]),
                   ),
                 ),
               ),

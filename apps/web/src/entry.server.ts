@@ -5,6 +5,7 @@ import * as HtmlServerHttp from "effect/ui/html/HtmlServerHttp"
 
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer"
 
+import { StudioPhotographerOpenRouter } from "@wardrobe/wardrobe/openrouter"
 import { GarmentsPostgres } from "@wardrobe/wardrobe/postgres"
 import { ImageStoreRustFs } from "@wardrobe/wardrobe/rustfs"
 import { WardrobeRoutes } from "@wardrobe/wardrobe/server"
@@ -15,8 +16,14 @@ import { App } from "./App.ts"
 import { Database } from "./Database.ts"
 import { AppRoute } from "./routes.ts"
 
+/** The AI model behind studio photos. Swap it here. */
+const StudioPhotographer = StudioPhotographerOpenRouter({
+  model: "google/gemini-nano-banana-3",
+  resolution: "1K",
+}).pipe(Layer.provide(FetchHttpClient.layer))
+
 const Api = WardrobeRoutes.pipe(
-  Layer.provide([GarmentsPostgres, ImageStoreRustFs]),
+  Layer.provide([GarmentsPostgres, ImageStoreRustFs, StudioPhotographer]),
   Layer.provide(Database),
   Layer.provide(NodeHttpServer.layerHttpServices),
 )
