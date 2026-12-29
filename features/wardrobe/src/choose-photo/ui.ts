@@ -6,7 +6,7 @@ import * as Html from "effect/ui/html/Html"
 import * as UiSchema from "effect/ui/UiSchema"
 
 import { WardrobeApi } from "../contract.ts"
-import { GarmentId } from "../Garment.ts"
+import { PhotoId } from "../Garment.ts"
 import { GarmentsTag } from "../GarmentsTag.ts"
 import { PhotoChoice } from "./contract.ts"
 
@@ -17,15 +17,15 @@ export const ChoosePhotoMessage = UiSchema.TaggedEnum({
 })
 
 export class ChoosePhoto extends Command.Service<ChoosePhoto>()("wardrobe/ChoosePhoto", {
-  args: { garmentId: GarmentId, photo: PhotoChoice },
+  args: { photoId: PhotoId, photo: PhotoChoice },
   success: ChoosePhotoMessage,
   invalidates: () => [GarmentsTag],
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const client = yield* HttpApiClient.make(WardrobeApi)
-      return ({ garmentId, photo }) =>
-        client.wardrobe.choosePhoto({ params: { id: garmentId }, payload: { photo } }).pipe(
+      return ({ photoId, photo }) =>
+        client.wardrobe.choosePhoto({ params: { id: photoId }, payload: { photo } }).pipe(
           Effect.match({
             onSuccess: () => ChoosePhotoMessage.Succeeded(),
             onFailure: () => ChoosePhotoMessage.Failed(),
@@ -42,7 +42,7 @@ const labels: Record<PhotoChoice, string> = {
 
 export const ChoosePhotoButtonNoDeps = Html.component({
   name: "ChoosePhotoButton",
-  props: Schema.Struct({ garmentId: GarmentId, photo: PhotoChoice }),
+  props: Schema.Struct({ photoId: PhotoId, photo: PhotoChoice }),
   model: Schema.Struct({ failed: Schema.Boolean }),
   message: ChoosePhotoMessage,
 }).make({

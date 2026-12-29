@@ -10,6 +10,7 @@ import * as UiSchema from "effect/ui/UiSchema"
 import { WardrobeApi } from "../contract.ts"
 import { GarmentsTag } from "../GarmentsTag.ts"
 import { maxPhotoSize, PhotoContentType } from "../Photo.ts"
+import { photoRejections } from "../photoRejections.ts"
 
 const Photo = Schema.instanceOf(File)
 
@@ -46,12 +47,6 @@ export class UploadGarment extends Command.Service<UploadGarment>()("wardrobe/Up
       }
     }),
   )
-}
-
-const rejections: Record<FileDrop.FileDropRejectReason, string> = {
-  "too-many-files": "Add one photo at a time.",
-  "invalid-type": "Photos need to be JPEG, PNG or WebP.",
-  "file-too-large": "Photos can be up to 20 MB.",
 }
 
 export const GarmentUploaderNoDeps = Html.component({
@@ -106,7 +101,7 @@ export const GarmentUploaderNoDeps = Html.component({
             h.p("Drop photos of your clothes here, or"),
             fileDrop.trigger(h.button).children("Choose photos"),
             model.rejected !== null &&
-              h.p.attr("role", "alert").children(rejections[model.rejected]),
+              h.p.attr("role", "alert").children(photoRejections[model.rejected]),
             h.ul
               .class("uploads")
               .children(

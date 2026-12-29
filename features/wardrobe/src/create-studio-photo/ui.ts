@@ -6,7 +6,7 @@ import * as Html from "effect/ui/html/Html"
 import * as UiSchema from "effect/ui/UiSchema"
 
 import { WardrobeApi } from "../contract.ts"
-import { GarmentId } from "../Garment.ts"
+import { PhotoId } from "../Garment.ts"
 import { GarmentsTag } from "../GarmentsTag.ts"
 
 export const CreateStudioPhotoMessage = UiSchema.TaggedEnum({
@@ -18,7 +18,7 @@ export const CreateStudioPhotoMessage = UiSchema.TaggedEnum({
 export class CreateStudioPhoto extends Command.Service<CreateStudioPhoto>()(
   "wardrobe/CreateStudioPhoto",
   {
-    args: { garmentId: GarmentId },
+    args: { photoId: PhotoId },
     success: CreateStudioPhotoMessage,
     invalidates: () => [GarmentsTag],
   },
@@ -26,8 +26,8 @@ export class CreateStudioPhoto extends Command.Service<CreateStudioPhoto>()(
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const client = yield* HttpApiClient.make(WardrobeApi)
-      return ({ garmentId }) =>
-        client.wardrobe.createStudioPhoto({ params: { id: garmentId } }).pipe(
+      return ({ photoId }) =>
+        client.wardrobe.createStudioPhoto({ params: { id: photoId } }).pipe(
           Effect.match({
             onSuccess: () => CreateStudioPhotoMessage.Succeeded(),
             onFailure: () => CreateStudioPhotoMessage.Failed(),
@@ -39,14 +39,14 @@ export class CreateStudioPhoto extends Command.Service<CreateStudioPhoto>()(
 
 export const CreateStudioPhotoButtonNoDeps = Html.component({
   name: "CreateStudioPhotoButton",
-  props: Schema.Struct({ garmentId: GarmentId, label: Schema.String }),
+  props: Schema.Struct({ photoId: PhotoId, label: Schema.String }),
   model: Schema.Struct({ failed: Schema.Boolean }),
   message: CreateStudioPhotoMessage,
 }).make({
   init: () => ({ failed: false }),
   update: {
     Clicked: ($) =>
-      $.evolve({ failed: false }).run(CreateStudioPhoto.make({ garmentId: $.props.garmentId })),
+      $.evolve({ failed: false }).run(CreateStudioPhoto.make({ photoId: $.props.photoId })),
     Succeeded: ($) => $.model,
     Failed: ($) => $.evolve({ failed: true }),
   },

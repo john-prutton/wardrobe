@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect"
 import * as FiberSet from "effect/FiberSet"
 import * as Layer from "effect/Layer"
 
-import { type GarmentId, StudioPhotoId } from "../Garment.ts"
+import { type PhotoId, StudioPhotoId } from "../Garment.ts"
 import { Garments } from "../Garments.ts"
 import { ImageStore, originalPhotoKey, studioPhotoKey } from "../ImageStore.ts"
 import { StudioPhotographer } from "../StudioPhotographer.ts"
@@ -12,8 +12,8 @@ import { StudioPhotographer } from "../StudioPhotographer.ts"
 export class StudioPhotoJobs extends Context.Service<
   StudioPhotoJobs,
   {
-    /** Starts on a pending garment's studio photo and returns at once. */
-    readonly start: (id: GarmentId) => Effect.Effect<void>
+    /** Starts on a photo's pending studio photo and returns at once. */
+    readonly start: (id: PhotoId) => Effect.Effect<void>
   }
 >()("@wardrobe/wardrobe/StudioPhotoJobs") {
   static readonly layer = Layer.effect(
@@ -28,12 +28,12 @@ export class StudioPhotoJobs extends Context.Service<
       // since every attempt costs money.
       yield* garments.failPendingStudioPhotos
 
-      const create = Effect.fn("createStudioPhoto")(function* (garmentId: GarmentId) {
-        const original = yield* images.get(originalPhotoKey(garmentId))
+      const create = Effect.fn("createStudioPhoto")(function* (photoId: PhotoId) {
+        const original = yield* images.get(originalPhotoKey(photoId))
         const { image, madeWith } = yield* photographer.shoot(original)
         const id = StudioPhotoId.make(crypto.randomUUID())
-        yield* images.put(studioPhotoKey(garmentId, id), image)
-        yield* garments.studioPhotoReady(garmentId, { id, madeWith })
+        yield* images.put(studioPhotoKey(photoId, id), image)
+        yield* garments.studioPhotoReady(photoId, { id, madeWith })
       })
 
       return StudioPhotoJobs.of({
@@ -58,7 +58,7 @@ export const makeCreateStudioPhoto = Effect.gen(function* () {
   return Effect.fn("requestStudioPhoto")(function* ({
     params: { id },
   }: {
-    readonly params: { readonly id: GarmentId }
+    readonly params: { readonly id: PhotoId }
   }) {
     if (yield* garments.claimStudioPhoto(id)) yield* jobs.start(id)
   })

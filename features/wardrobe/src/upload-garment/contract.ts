@@ -4,12 +4,7 @@ import * as Multipart from "effect/http/Multipart"
 import * as Schema from "effect/Schema"
 
 import { Garment } from "../Garment.ts"
-import { maxPhotoSize } from "../Photo.ts"
-
-export class UnsupportedPhoto extends Schema.TaggedError<
-  UnsupportedPhoto,
-  { readonly brand: unique symbol }
->()("UnsupportedPhoto", { contentType: Schema.String }) {}
+import { maxPhotoSize, UnsupportedPhoto } from "../Photo.ts"
 
 export const uploadGarment = HttpApiEndpoint.post("uploadGarment", "/api/garments", {
   payload: Schema.Struct({

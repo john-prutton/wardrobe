@@ -2,32 +2,36 @@ import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint"
 import * as HttpApiSchema from "effect/http-api/HttpApiSchema"
 import * as Schema from "effect/Schema"
 
-import { GarmentId, StudioPhotoId } from "../Garment.ts"
+import { PhotoId, StudioPhotoId } from "../Garment.ts"
 import { PhotoContentType } from "../Photo.ts"
 
 export class GarmentPhotoNotFound extends Schema.TaggedError<
   GarmentPhotoNotFound,
   { readonly brand: unique symbol }
->()("GarmentPhotoNotFound", { id: GarmentId }) {}
+>()("GarmentPhotoNotFound", { id: PhotoId }) {}
 
-export const viewGarmentPhoto = HttpApiEndpoint.get("viewGarmentPhoto", "/api/garments/:id/photo", {
-  params: { id: GarmentId },
-  success: HttpApiSchema.StreamUint8Array({ contentType: PhotoContentType.literals }),
-  error: GarmentPhotoNotFound.pipe(HttpApiSchema.status(404)),
-})
-
-export const viewStudioPhoto = HttpApiEndpoint.get(
-  "viewStudioPhoto",
-  "/api/garments/:id/studio-photos/:photoId",
+export const viewGarmentPhoto = HttpApiEndpoint.get(
+  "viewGarmentPhoto",
+  "/api/photos/:id/original",
   {
-    params: { id: GarmentId, photoId: StudioPhotoId },
+    params: { id: PhotoId },
     success: HttpApiSchema.StreamUint8Array({ contentType: PhotoContentType.literals }),
     error: GarmentPhotoNotFound.pipe(HttpApiSchema.status(404)),
   },
 )
 
-/** Where an `<img>` loads a garment's original photo from. */
-export const garmentPhotoUrl = (id: GarmentId) => `/api/garments/${encodeURIComponent(id)}/photo`
+export const viewStudioPhoto = HttpApiEndpoint.get(
+  "viewStudioPhoto",
+  "/api/photos/:id/studio-photos/:studioId",
+  {
+    params: { id: PhotoId, studioId: StudioPhotoId },
+    success: HttpApiSchema.StreamUint8Array({ contentType: PhotoContentType.literals }),
+    error: GarmentPhotoNotFound.pipe(HttpApiSchema.status(404)),
+  },
+)
 
-export const studioPhotoUrl = (id: GarmentId, photoId: StudioPhotoId) =>
-  `/api/garments/${encodeURIComponent(id)}/studio-photos/${encodeURIComponent(photoId)}`
+/** Where an `<img>` loads an original photo from. */
+export const originalPhotoUrl = (id: PhotoId) => `/api/photos/${encodeURIComponent(id)}/original`
+
+export const studioPhotoUrl = (id: PhotoId, studioId: StudioPhotoId) =>
+  `/api/photos/${encodeURIComponent(id)}/studio-photos/${encodeURIComponent(studioId)}`
