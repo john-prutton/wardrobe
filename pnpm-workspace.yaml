@@ -1,11 +1,13 @@
 packages:
   - apps/*
+  - experiments/*
   - features/*
   - infrastructure
 
 # Effect UI is experimental, so Effect packages are pinned and move together.
 catalog:
   effect: 4.2.2
+  "@effect/ai-openrouter": 4.2.2
   "@effect/platform-node": 4.2.2
   "@effect/sql-pg": 4.2.2
   "@effect/sql-pglite": 4.2.2

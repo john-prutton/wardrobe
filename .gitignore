@@ -2,3 +2,7 @@ node_modules
 dist
 .turbo
 .env
+
+# Personal photos, and what the models made of them.
+experiments/studio-photos/photos
+experiments/studio-photos/results

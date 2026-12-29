@@ -1,0 +1,16 @@
+{
+  "name": "@wardrobe/studio-photos-experiment",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc",
+    "compare": "node --env-file=../../.env compare.ts"
+  },
+  "dependencies": {
+    "@effect/ai-openrouter": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "effect": "catalog:",
+    "sharp": "^0.35.0"
+  }
+}
